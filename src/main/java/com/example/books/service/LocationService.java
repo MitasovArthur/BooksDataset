@@ -2,10 +2,11 @@ package com.example.books.service;
 
 import com.example.books.model.dto.LocationDto;
 import com.example.books.model.entity.LocationEntity;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface LocationService {
-    List<LocationDto> getAll();
+    Page<LocationDto> getAll(Pageable pageable);
 
     LocationEntity findOrCreateEntity(String value);
 }

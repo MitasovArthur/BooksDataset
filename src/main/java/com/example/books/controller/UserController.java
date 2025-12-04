@@ -2,41 +2,43 @@ package com.example.books.controller;
 
 import com.example.books.model.dto.UserDto;
 import com.example.books.service.UserService;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 public class UserController {
     private final UserService userService;
 
     @GetMapping
-    public ResponseEntity<List<UserDto>> getAll() {
-        return ResponseEntity.ok(userService.getAll());
+    public Page<UserDto> getAll(@PageableDefault(size = 20, sort = "userAge") Pageable pageable) {
+        return userService.getAll(pageable);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserDto> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(userService.getById(id));
+    public UserDto getById(@PathVariable Long id) {
+        return userService.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<UserDto> create(@RequestBody UserDto dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(userService.create(dto));
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserDto create(@RequestBody UserDto dto) {
+        return userService.create(dto);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UserDto> update(@PathVariable Long id, @RequestBody UserDto dto) {
-        return ResponseEntity.ok(userService.update(id, dto));
+    public UserDto update(@PathVariable Long id, @RequestBody UserDto dto) {
+        return userService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
         userService.delete(id);
-        return ResponseEntity.noContent().build();
     }
 }

@@ -6,7 +6,7 @@
 
     create table authors (
         author_id bigint not null auto_increment,
-        author_name varchar(100) not null,
+        author_name varchar(255) not null,
         primary key (author_id)
     ) engine=InnoDB;
 
@@ -29,7 +29,7 @@
 
     create table publishers (
         publisher_id bigint not null auto_increment,
-        publisher_name varchar(200) not null,
+        publisher_name varchar(255) not null,
         primary key (publisher_id)
     ) engine=InnoDB;
 

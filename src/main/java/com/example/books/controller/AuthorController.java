@@ -2,41 +2,44 @@ package com.example.books.controller;
 
 import com.example.books.model.dto.AuthorDto;
 import com.example.books.service.AuthorService;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/authors")
+@RequestMapping("/api/v1/authors")
 public class AuthorController {
     private final AuthorService authorService;
 
     @GetMapping
-    public ResponseEntity<List<AuthorDto>> getAll() {
-        return ResponseEntity.ok(authorService.getAll());
+    public Page<AuthorDto> getAllAuthors(
+            @PageableDefault(size = 20, sort = "authorName") Pageable pageable) {
+        return authorService.getAll(pageable);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AuthorDto> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(authorService.getById(id));
+    public AuthorDto getById(@PathVariable Long id) {
+        return authorService.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<AuthorDto> create(@RequestBody AuthorDto dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(authorService.create(dto));
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthorDto create(@RequestBody AuthorDto dto) {
+        return authorService.create(dto);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<AuthorDto> update(@PathVariable Long id, @RequestBody AuthorDto dto) {
-        return ResponseEntity.ok(authorService.update(id, dto));
+    public AuthorDto update(@PathVariable Long id, @RequestBody AuthorDto dto) {
+        return authorService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
         authorService.delete(id);
-        return ResponseEntity.noContent().build();
     }
 }

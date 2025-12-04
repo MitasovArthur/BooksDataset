@@ -10,7 +10,7 @@ spring:
       ddl-auto: validate
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
@@ -24,3 +24,8 @@ spring:
 #              create-source: metadata
   flyway:
     enabled: true
+  batch:
+    job:
+      enabled: true
+    jdbc:
+      initialize-schema: always

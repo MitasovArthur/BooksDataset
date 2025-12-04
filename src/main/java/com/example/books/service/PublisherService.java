@@ -1,10 +1,11 @@
 package com.example.books.service;
 
 import com.example.books.model.dto.PublisherDto;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface PublisherService {
-    List<PublisherDto> getAll();
+    Page<PublisherDto> getAll(Pageable pageable);
 
     PublisherDto getById(Long id);
 

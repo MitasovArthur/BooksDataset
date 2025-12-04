@@ -10,13 +10,13 @@ import com.example.books.service.UserService;
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,11 +31,10 @@ public class UserServiceImpl implements UserService {
     private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
 
     @Override
-    @Transactional(readOnly = true)
-    public List<UserDto> getAll() {
-        return userRepository.findAll().stream()
-                .map(entity -> modelMapper.map(entity, UserDto.class))
-                .collect(Collectors.toList());
+    public Page<UserDto> getAll(Pageable pageable) {
+        log.debug("Request to get all Users with pagination");
+        Page<UserEntity> UsersPage = userRepository.findAll(pageable);
+        return UsersPage.map(entity -> modelMapper.map(entity, UserDto.class));
     }
 
     @Override

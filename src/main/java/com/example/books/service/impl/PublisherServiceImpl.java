@@ -5,12 +5,12 @@ import com.example.books.model.entity.PublisherEntity;
 import com.example.books.repository.PublisherRepository;
 import com.example.books.service.PublisherService;
 import jakarta.persistence.EntityNotFoundException;
-import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,13 +24,10 @@ public class PublisherServiceImpl implements PublisherService {
     private static final Logger log = LoggerFactory.getLogger(PublisherServiceImpl.class);
 
     @Override
-    @Transactional(readOnly = true)
-    public List<PublisherDto> getAll() {
-        log.debug("Request to get all Publisher");
-
-        return publisherRepository.findAll().stream()
-                .map(entity -> modelMapper.map(entity, PublisherDto.class))
-                .collect(Collectors.toList());
+    public Page<PublisherDto> getAll(Pageable pageable) {
+        log.debug("Request to get all Publishers with pagination");
+        Page<PublisherEntity> publishersPage = publisherRepository.findAll(pageable);
+        return publishersPage.map(entity -> modelMapper.map(entity, PublisherDto.class));
     }
 
     @Override

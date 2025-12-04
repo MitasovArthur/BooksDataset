@@ -17,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,13 +35,10 @@ public class BookServiceImpl implements BookService {
     private static final Logger log = LoggerFactory.getLogger(BookServiceImpl.class);
 
     @Override
-    @Transactional(readOnly = true)
-    public List<BookDto> getAll() {
-        log.debug("Request to get all Books");
-
-        return bookRepository.findAll().stream()
-                .map(entity -> modelMapper.map(entity, BookDto.class))
-                .collect(Collectors.toList());
+    public Page<BookDto> getAll(Pageable pageable) {
+        log.debug("Request to get all Books with pagination");
+        Page<BookEntity> booksPage = bookRepository.findAll(pageable);
+        return booksPage.map(entity -> modelMapper.map(entity, BookDto.class));
     }
 
     @Override
@@ -101,8 +100,6 @@ public class BookServiceImpl implements BookService {
     @Transactional
     public BookDto update(String isbn, BookDto dto) {
         log.info("Request to update Book with ISBN: {}", isbn);
-
-        // 1. Ищем старую книгу
         BookEntity existingBook =
                 bookRepository
                         .findById(isbn)
@@ -110,15 +107,11 @@ public class BookServiceImpl implements BookService {
                                 () ->
                                         new EntityNotFoundException(
                                                 "Book not found with ISBN: " + isbn));
-
-        // 2. Обновляем простые поля
         existingBook.setBookTitle(dto.getBookTitle());
         existingBook.setYearOfPublication(dto.getYearOfPublication());
         existingBook.setImageUrlS(dto.getImageUrlS());
         existingBook.setImageUrlM(dto.getImageUrlM());
         existingBook.setImageUrlL(dto.getImageUrlL());
-
-        // 3. Обновляем ИЗДАТЕЛЯ (если он изменился)
         if (dto.getPublisher() != null && dto.getPublisher().getPublisherId() != null) {
             PublisherEntity newPublisher =
                     publisherRepository
@@ -126,8 +119,6 @@ public class BookServiceImpl implements BookService {
                             .orElseThrow(() -> new EntityNotFoundException("Publisher not found"));
             existingBook.setPublisher(newPublisher);
         }
-
-        // 4. Обновляем АВТОРОВ (полная перезапись списка)
         if (dto.getAuthors() != null) {
             List<Long> newAuthorIds =
                     dto.getAuthors().stream()

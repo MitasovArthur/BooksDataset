@@ -15,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,11 +32,10 @@ public class RatingServiceImpl implements RatingService {
     private static final Logger log = LoggerFactory.getLogger(RatingServiceImpl.class);
 
     @Override
-    @Transactional(readOnly = true)
-    public List<RatingDto> getAll() {
-        return ratingRepository.findAll().stream()
-                .map(entity -> modelMapper.map(entity, RatingDto.class))
-                .collect(Collectors.toList());
+    public Page<RatingDto> getAll(Pageable pageable) {
+        log.debug("Request to get all Ratings with pagination");
+        Page<RatingEntity> ratingsPage = ratingRepository.findAll(pageable);
+        return ratingsPage.map(entity -> modelMapper.map(entity, RatingDto.class));
     }
 
     @Override

@@ -5,12 +5,12 @@ import com.example.books.model.entity.AuthorEntity;
 import com.example.books.repository.AuthorRepository;
 import com.example.books.service.AuthorService;
 import jakarta.persistence.EntityNotFoundException;
-import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,13 +24,10 @@ public class AuthorServiceImpl implements AuthorService {
     private static final Logger log = LoggerFactory.getLogger(AuthorServiceImpl.class);
 
     @Override
-    @Transactional(readOnly = true)
-    public List<AuthorDto> getAll() {
-        log.debug("Request to get all Authors");
-
-        return authorRepository.findAll().stream()
-                .map(entity -> modelMapper.map(entity, AuthorDto.class))
-                .collect(Collectors.toList());
+    public Page<AuthorDto> getAll(Pageable pageable) {
+        log.debug("Request to get all Authors with pagination");
+        Page<AuthorEntity> authorPage = authorRepository.findAll(pageable);
+        return authorPage.map(entity -> modelMapper.map(entity, AuthorDto.class));
     }
 
     @Override

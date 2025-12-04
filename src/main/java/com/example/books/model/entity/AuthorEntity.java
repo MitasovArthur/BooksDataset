@@ -1,5 +1,6 @@
 package com.example.books.model.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.List;
 import lombok.*;
@@ -17,14 +18,11 @@ public class AuthorEntity {
     @Column(name = "author_id", nullable = false, unique = true)
     private Long authorId;
 
-    @Column(name = "author_name", nullable = false, length = 100)
+    @Column(name = "author_name", nullable = false)
     private String authorName;
 
-    @ManyToMany
-    @JoinTable(
-            name = "author_books",
-            joinColumns = @JoinColumn(name = "author_id"),
-            inverseJoinColumns = @JoinColumn(name = "book_isbn"))
+    @ManyToMany(mappedBy = "authors")
     @ToString.Exclude
+    @JsonIgnore
     private List<BookEntity> books;
 }

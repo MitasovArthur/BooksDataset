@@ -17,7 +17,7 @@ public class BookEntity {
     @Column(name = "ISBN", nullable = false, unique = true)
     private String isbn;
 
-    @Column(name = "book_title", nullable = false, length = 200)
+    @Column(name = "book_title", nullable = false)
     private String bookTitle;
 
     @Column(name = "year_of_publication")
@@ -27,7 +27,11 @@ public class BookEntity {
     @JoinColumn(name = "publisher_id", nullable = false)
     private PublisherEntity publisher;
 
-    @ManyToMany(mappedBy = "books")
+    @ManyToMany
+    @JoinTable(
+            name = "author_books",
+            joinColumns = @JoinColumn(name = "book_isbn"),
+            inverseJoinColumns = @JoinColumn(name = "author_id"))
     @ToString.Exclude
     private List<AuthorEntity> authors = new ArrayList<>();
 
