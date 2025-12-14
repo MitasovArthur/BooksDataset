@@ -1,4 +1,3 @@
-
     create table author_books (
         author_id bigint not null,
         book_isbn varchar(255) not null
@@ -13,11 +12,11 @@
     create table books (
         year_of_publication integer,
         publisher_id bigint not null,
-        book_title varchar(200) not null,
         image_url_l varchar(500),
         image_url_m varchar(500),
         image_url_s varchar(500),
         ISBN varchar(255) not null,
+        book_title varchar(255) not null,
         primary key (ISBN)
     ) engine=InnoDB;
 
@@ -48,26 +47,32 @@
     ) engine=InnoDB;
 
     create table users (
-        user_id bigint not null,
         user_age bigint,
+        user_id bigint not null,
         primary key (user_id)
     ) engine=InnoDB;
 
+    alter table authors
+       add constraint UKsd5ari86eauurkj7suf6h05xt unique (author_name);
+
     alter table locations
        add constraint UK4c8ce5pyfgf8xgme42mdgxw47 unique (val);
+
+    alter table publishers
+       add constraint UK86rbulstali2f0pdguulfyn40 unique (publisher_name);
 
     alter table ratings
        add constraint UKivw3gevbj7hqspm7b908430ds unique (user_id, book_isbn);
 
     alter table author_books
-       add constraint FKp9b3x5ounqjtijcb1mq2uamx7
-       foreign key (book_isbn)
-       references books (ISBN);
-
-    alter table author_books
        add constraint FKkudd737sm6cxhjgn948yk599b
        foreign key (author_id)
        references authors (author_id);
+
+    alter table author_books
+       add constraint FKp9b3x5ounqjtijcb1mq2uamx7
+       foreign key (book_isbn)
+       references books (ISBN);
 
     alter table books
        add constraint FKayy5edfrqnegqj3882nce6qo8

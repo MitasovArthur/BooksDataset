@@ -12,14 +12,14 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @ToString
-@Table(name = "publishers")
+@Table(name = "publishers", uniqueConstraints = @UniqueConstraint(columnNames = "publisher_name"))
 public class PublisherEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "publisher_id", nullable = false, unique = true)
     private Long publisherId;
 
-    @Column(name = "publisher_name", nullable = false)
+    @Column(name = "publisher_name", nullable = false, unique = true)
     private String publisherName;
 
     @OneToMany(mappedBy = "publisher", cascade = CascadeType.ALL)
