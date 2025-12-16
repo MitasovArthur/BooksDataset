@@ -1,4 +1,4 @@
-package com.example.books.model.dto;
+package com.example.books.model.dto.userDto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class PublisherDto {
-    private Long publisherId;
-    private String publisherName;
+public class UserShortDto {
+    private Long userId;
 }

@@ -1,6 +1,6 @@
 package com.example.books.controller;
 
-import com.example.books.model.dto.LocationDto;
+import com.example.books.model.dto.locationDto.LocationDto;
 import com.example.books.service.LocationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;

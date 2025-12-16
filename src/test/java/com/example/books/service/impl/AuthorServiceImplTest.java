@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.example.books.model.dto.AuthorDto;
+import com.example.books.model.dto.authorDto.AuthorCreateDto;
+import com.example.books.model.dto.authorDto.AuthorDto;
+import com.example.books.model.dto.authorDto.AuthorUpdateDto;
 import com.example.books.model.entity.AuthorEntity;
 import com.example.books.repository.AuthorRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -76,7 +78,7 @@ class AuthorServiceImplTest {
 
     @Test
     void create_ShouldSaveAndReturnDto() {
-        AuthorDto inputDto = new AuthorDto();
+        AuthorCreateDto inputDto = new AuthorCreateDto();
         inputDto.setAuthorName("Orwell");
 
         AuthorEntity mappedEntity = new AuthorEntity();
@@ -102,20 +104,33 @@ class AuthorServiceImplTest {
     @Test
     void update_ShouldUpdateName_WhenExists() {
         Long id = 1L;
-        AuthorDto updateDto = new AuthorDto();
+        AuthorUpdateDto updateDto = new AuthorUpdateDto();
         updateDto.setAuthorName("New Name");
 
         AuthorEntity existingEntity = new AuthorEntity(id, "Old Name", null);
-        AuthorEntity updatedEntity = new AuthorEntity(id, "New Name", null);
+        AuthorDto expectedResult = new AuthorDto();
+        expectedResult.setAuthorName("New Name");
 
         when(authorRepository.findById(id)).thenReturn(Optional.of(existingEntity));
-        when(authorRepository.save(existingEntity)).thenReturn(updatedEntity);
-        when(modelMapper.map(updatedEntity, AuthorDto.class)).thenReturn(updateDto);
+
+        doAnswer(
+                        invocation -> {
+                            AuthorUpdateDto source = invocation.getArgument(0);
+                            AuthorEntity destination = invocation.getArgument(1);
+                            destination.setAuthorName(source.getAuthorName());
+                            return null;
+                        })
+                .when(modelMapper)
+                .map(any(AuthorUpdateDto.class), any(AuthorEntity.class));
+
+        when(authorRepository.save(existingEntity)).thenReturn(existingEntity);
+        when(modelMapper.map(existingEntity, AuthorDto.class)).thenReturn(expectedResult);
 
         AuthorDto result = authorService.update(id, updateDto);
-
         assertEquals("New Name", result.getAuthorName());
-        assertEquals("New Name", existingEntity.getAuthorName());
+
+        verify(modelMapper).map(updateDto, existingEntity);
+        verify(authorRepository).save(existingEntity);
     }
 
     @Test
@@ -124,7 +139,8 @@ class AuthorServiceImplTest {
         when(authorRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThrows(
-                EntityNotFoundException.class, () -> authorService.update(id, new AuthorDto()));
+                EntityNotFoundException.class,
+                () -> authorService.update(id, new AuthorUpdateDto()));
 
         verify(authorRepository, never()).save(any());
     }

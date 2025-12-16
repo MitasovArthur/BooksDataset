@@ -1,7 +1,10 @@
 package com.example.books.controller;
 
-import com.example.books.model.dto.RatingDto;
+import com.example.books.model.dto.ratingDto.RatingCreateDto;
+import com.example.books.model.dto.ratingDto.RatingDto;
+import com.example.books.model.dto.ratingDto.RatingUpdateDto;
 import com.example.books.service.RatingService;
+import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -33,8 +36,13 @@ public class RatingController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RatingDto create(@RequestBody RatingDto dto) {
+    public RatingDto create(@Valid @RequestBody RatingCreateDto dto) {
         return ratingService.create(dto);
+    }
+
+    @PutMapping("/{id}")
+    public RatingDto update(@PathVariable Long id, @Valid @RequestBody RatingUpdateDto dto) {
+        return ratingService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")

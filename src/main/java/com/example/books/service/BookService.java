@@ -1,6 +1,8 @@
 package com.example.books.service;
 
-import com.example.books.model.dto.BookDto;
+import com.example.books.model.dto.bookDto.BookCreateDto;
+import com.example.books.model.dto.bookDto.BookDto;
+import com.example.books.model.dto.bookDto.BookUpdateDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -9,9 +11,9 @@ public interface BookService {
 
     BookDto getById(String isbn);
 
-    BookDto create(BookDto dto);
+    BookDto create(BookCreateDto createDto);
 
-    BookDto update(String isbn, BookDto dto);
+    BookDto update(String isbn, BookUpdateDto updateDto);
 
     void delete(String isbn);
 }

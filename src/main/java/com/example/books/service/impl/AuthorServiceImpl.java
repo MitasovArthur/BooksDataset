@@ -1,6 +1,8 @@
 package com.example.books.service.impl;
 
-import com.example.books.model.dto.AuthorDto;
+import com.example.books.model.dto.authorDto.AuthorCreateDto;
+import com.example.books.model.dto.authorDto.AuthorDto;
+import com.example.books.model.dto.authorDto.AuthorUpdateDto;
 import com.example.books.model.entity.AuthorEntity;
 import com.example.books.repository.AuthorRepository;
 import com.example.books.service.AuthorService;
@@ -48,14 +50,10 @@ public class AuthorServiceImpl implements AuthorService {
 
     @Override
     @Transactional
-    public AuthorDto create(AuthorDto dto) {
-        log.info("Request to create new Author: {}", dto.getAuthorName());
+    public AuthorDto create(AuthorCreateDto createDto) {
+        log.info("Request to create new Author: {}", createDto.getAuthorName());
 
-        AuthorEntity entity = modelMapper.map(dto, AuthorEntity.class);
-
-        entity.setAuthorId(null);
-        entity.setBooks(null);
-
+        AuthorEntity entity = modelMapper.map(createDto, AuthorEntity.class);
         AuthorEntity savedEntity = authorRepository.save(entity);
         log.info("Author created with id: {}", savedEntity.getAuthorId());
 
@@ -64,7 +62,7 @@ public class AuthorServiceImpl implements AuthorService {
 
     @Override
     @Transactional
-    public AuthorDto update(Long id, AuthorDto dto) {
+    public AuthorDto update(Long id, AuthorUpdateDto updateDto) {
         log.info("Request to update Author with id: {}", id);
 
         AuthorEntity existingEntity =
@@ -75,7 +73,7 @@ public class AuthorServiceImpl implements AuthorService {
                                         new EntityNotFoundException(
                                                 "Author not found with id: " + id));
 
-        existingEntity.setAuthorName(dto.getAuthorName());
+        modelMapper.map(updateDto, existingEntity);
 
         AuthorEntity updatedEntity = authorRepository.save(existingEntity);
         return modelMapper.map(updatedEntity, AuthorDto.class);

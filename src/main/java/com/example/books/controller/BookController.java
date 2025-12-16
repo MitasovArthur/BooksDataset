@@ -1,7 +1,10 @@
 package com.example.books.controller;
 
-import com.example.books.model.dto.BookDto;
+import com.example.books.model.dto.bookDto.BookCreateDto;
+import com.example.books.model.dto.bookDto.BookDto;
+import com.example.books.model.dto.bookDto.BookUpdateDto;
 import com.example.books.service.BookService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,12 +30,12 @@ public class BookController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public BookDto create(@RequestBody BookDto dto) {
+    public BookDto create(@Valid @RequestBody BookCreateDto dto) {
         return bookService.create(dto);
     }
 
     @PutMapping("/{isbn}")
-    public BookDto update(@PathVariable String isbn, @RequestBody BookDto dto) {
+    public BookDto update(@PathVariable String isbn, @Valid @RequestBody BookUpdateDto dto) {
         return bookService.update(isbn, dto);
     }
 

@@ -1,6 +1,8 @@
 package com.example.books.service.impl;
 
-import com.example.books.model.dto.PublisherDto;
+import com.example.books.model.dto.publisherDto.PublisherCreateDto;
+import com.example.books.model.dto.publisherDto.PublisherDto;
+import com.example.books.model.dto.publisherDto.PublisherUpdateDto;
 import com.example.books.model.entity.PublisherEntity;
 import com.example.books.repository.PublisherRepository;
 import com.example.books.service.PublisherService;
@@ -48,14 +50,10 @@ public class PublisherServiceImpl implements PublisherService {
 
     @Override
     @Transactional
-    public PublisherDto create(PublisherDto dto) {
-        log.info("Request to create new Publisher: {}", dto.getPublisherName());
+    public PublisherDto create(PublisherCreateDto createDto) {
+        log.info("Request to create new Publisher: {}", createDto.getPublisherName());
 
-        PublisherEntity entity = modelMapper.map(dto, PublisherEntity.class);
-
-        entity.setPublisherId(null);
-        entity.setBooks(null);
-
+        PublisherEntity entity = modelMapper.map(createDto, PublisherEntity.class);
         PublisherEntity saveEntity = publisherRepository.save(entity);
 
         return modelMapper.map(saveEntity, PublisherDto.class);
@@ -63,7 +61,7 @@ public class PublisherServiceImpl implements PublisherService {
 
     @Override
     @Transactional
-    public PublisherDto update(Long id, PublisherDto dto) {
+    public PublisherDto update(Long id, PublisherUpdateDto updateDto) {
         log.info("Request to update Publisher with id: {}", id);
 
         PublisherEntity existingEntity =
@@ -74,7 +72,7 @@ public class PublisherServiceImpl implements PublisherService {
                                         new EntityNotFoundException(
                                                 "Publisher not found with id: " + id));
 
-        existingEntity.setPublisherName(dto.getPublisherName());
+        modelMapper.map(updateDto, existingEntity);
 
         PublisherEntity updateEntity = publisherRepository.save(existingEntity);
         return modelMapper.map(updateEntity, PublisherDto.class);

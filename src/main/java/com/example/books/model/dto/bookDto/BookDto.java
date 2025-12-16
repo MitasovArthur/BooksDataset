@@ -1,8 +1,8 @@
-package com.example.books.model.dto;
+package com.example.books.model.dto.bookDto;
 
-import com.example.books.model.dto.shortDto.AuthorShortDto;
-import com.example.books.model.dto.shortDto.PublisherShortDto;
-import com.example.books.model.dto.shortDto.RatingShortDto;
+import com.example.books.model.dto.authorDto.AuthorShortDto;
+import com.example.books.model.dto.publisherDto.PublisherShortDto;
+import com.example.books.model.dto.ratingDto.RatingShortDto;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;

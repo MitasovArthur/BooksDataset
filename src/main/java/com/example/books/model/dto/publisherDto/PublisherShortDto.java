@@ -1,4 +1,4 @@
-package com.example.books.model.dto.shortDto;
+package com.example.books.model.dto.publisherDto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

@@ -1,7 +1,8 @@
 package com.example.books.service.impl;
 
-import com.example.books.model.dto.LocationDto;
-import com.example.books.model.dto.UserDto;
+import com.example.books.model.dto.userDto.UserCreateDto;
+import com.example.books.model.dto.userDto.UserDto;
+import com.example.books.model.dto.userDto.UserUpdateDto;
 import com.example.books.model.entity.LocationEntity;
 import com.example.books.model.entity.UserEntity;
 import com.example.books.repository.UserRepository;
@@ -9,7 +10,6 @@ import com.example.books.service.LocationService;
 import com.example.books.service.UserService;
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
-import java.util.HashSet;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
@@ -33,8 +33,9 @@ public class UserServiceImpl implements UserService {
     @Override
     public Page<UserDto> getAll(Pageable pageable) {
         log.debug("Request to get all Users with pagination");
-        Page<UserEntity> UsersPage = userRepository.findAll(pageable);
-        return UsersPage.map(entity -> modelMapper.map(entity, UserDto.class));
+        return userRepository
+                .findAll(pageable)
+                .map(entity -> modelMapper.map(entity, UserDto.class));
     }
 
     @Override
@@ -50,28 +51,29 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public UserDto create(UserDto dto) {
-        log.info("Request to create User with id: {}", dto.getUserId());
+    public UserDto create(UserCreateDto createDto) {
+        log.info("Request to create User with id: {}", createDto.getUserId());
 
-        if (userRepository.existsById(dto.getUserId())) {
-            throw new EntityExistsException("User with this ID already exists: " + dto.getUserId());
+        if (userRepository.existsById(createDto.getUserId())) {
+            throw new EntityExistsException(
+                    "User with this ID already exists: " + createDto.getUserId());
         }
 
-        UserEntity entity = new UserEntity();
-        entity.setUserId(dto.getUserId());
-        entity.setUserAge(dto.getUserAge());
+        UserEntity entity = modelMapper.map(createDto, UserEntity.class);
 
-        if (dto.getLocationTags() != null) {
-            Set<LocationEntity> tags = processTags(dto.getLocationTags());
-            entity.setLocationTags(tags);
+        if (createDto.getLocations() != null && !createDto.getLocations().isEmpty()) {
+            Set<LocationEntity> locations =
+                    locationService.findOrCreateAll(createDto.getLocations());
+            entity.setLocationTags(locations);
         }
 
-        return modelMapper.map(userRepository.save(entity), UserDto.class);
+        UserEntity savedUser = userRepository.save(entity);
+        return modelMapper.map(savedUser, UserDto.class);
     }
 
     @Override
     @Transactional
-    public UserDto update(Long id, UserDto dto) {
+    public UserDto update(Long id, UserUpdateDto updateDto) {
         log.info("Request to update User with id: {}", id);
 
         UserEntity existingUser =
@@ -80,14 +82,16 @@ public class UserServiceImpl implements UserService {
                         .orElseThrow(
                                 () -> new EntityNotFoundException("User not found with id: " + id));
 
-        existingUser.setUserAge(dto.getUserAge());
+        modelMapper.map(updateDto, existingUser);
 
-        if (dto.getLocationTags() != null) {
-            Set<LocationEntity> tags = processTags(dto.getLocationTags());
-            existingUser.setLocationTags(tags);
+        if (updateDto.getLocations() != null) {
+            Set<LocationEntity> newLocations =
+                    locationService.findOrCreateAll(updateDto.getLocations());
+            existingUser.setLocationTags(newLocations);
         }
 
-        return modelMapper.map(userRepository.save(existingUser), UserDto.class);
+        UserEntity savedUser = userRepository.save(existingUser);
+        return modelMapper.map(savedUser, UserDto.class);
     }
 
     @Override
@@ -97,13 +101,5 @@ public class UserServiceImpl implements UserService {
             throw new EntityNotFoundException("User not found with id: " + id);
         }
         userRepository.deleteById(id);
-    }
-
-    private Set<LocationEntity> processTags(Set<LocationDto> dtos) {
-        Set<LocationEntity> entities = new HashSet<>();
-        for (LocationDto tagDto : dtos) {
-            entities.add(locationService.findOrCreateEntity(tagDto.getValue()));
-        }
-        return entities;
     }
 }

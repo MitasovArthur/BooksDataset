@@ -1,6 +1,8 @@
 package com.example.books.service.impl;
 
-import com.example.books.model.dto.RatingDto;
+import com.example.books.model.dto.ratingDto.RatingCreateDto;
+import com.example.books.model.dto.ratingDto.RatingDto;
+import com.example.books.model.dto.ratingDto.RatingUpdateDto;
 import com.example.books.model.entity.BookEntity;
 import com.example.books.model.entity.RatingEntity;
 import com.example.books.model.entity.UserEntity;
@@ -8,6 +10,7 @@ import com.example.books.repository.BookRepository;
 import com.example.books.repository.RatingRepository;
 import com.example.books.repository.UserRepository;
 import com.example.books.service.RatingService;
+import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -41,8 +44,9 @@ public class RatingServiceImpl implements RatingService {
     @Override
     @Transactional(readOnly = true)
     public List<RatingDto> getRatingsByBook(String isbn) {
-        return ratingRepository.findAll().stream()
-                .filter(r -> r.getBook().getIsbn().equals(isbn))
+        List<RatingEntity> ratings = ratingRepository.findAllByBook_Isbn(isbn);
+
+        return ratings.stream()
                 .map(entity -> modelMapper.map(entity, RatingDto.class))
                 .collect(Collectors.toList());
     }
@@ -50,38 +54,63 @@ public class RatingServiceImpl implements RatingService {
     @Override
     @Transactional(readOnly = true)
     public List<RatingDto> getRatingsByUser(Long userId) {
-        return ratingRepository.findAll().stream()
-                .filter(r -> r.getUser().getUserId().equals(userId))
+        List<RatingEntity> ratings = ratingRepository.findAllByUser_UserId(userId);
+
+        return ratings.stream()
                 .map(entity -> modelMapper.map(entity, RatingDto.class))
                 .collect(Collectors.toList());
     }
 
     @Override
     @Transactional
-    public RatingDto create(RatingDto dto) {
-        String isbn = dto.getBook().getIsbn();
-        Long userId = dto.getUser().getUserId();
+    public RatingDto create(RatingCreateDto createDto) {
+        if (ratingRepository.existsByUser_UserIdAndBook_Isbn(
+                createDto.getUserId(), createDto.getBookIsbn())) {
+            throw new EntityExistsException(
+                    "User "
+                            + createDto.getUserId()
+                            + " already rated book "
+                            + createDto.getBookIsbn());
+        }
 
-        log.info("Request to add rating for book {} by user {}", isbn, userId);
-
-        BookEntity book =
-                bookRepository
-                        .findById(isbn)
-                        .orElseThrow(() -> new EntityNotFoundException("Book not found: " + isbn));
+        RatingEntity ratingEntity = new RatingEntity();
+        ratingEntity.setScore(createDto.getScore());
 
         UserEntity user =
                 userRepository
-                        .findById(userId)
+                        .findById(createDto.getUserId())
                         .orElseThrow(
-                                () -> new EntityNotFoundException("User not found: " + userId));
+                                () ->
+                                        new EntityNotFoundException(
+                                                "User not found: " + createDto.getUserId()));
 
-        RatingEntity rating = new RatingEntity();
-        rating.setScore(dto.getScore());
-        rating.setBook(book);
-        rating.setUser(user);
+        BookEntity book =
+                bookRepository
+                        .findById(createDto.getBookIsbn())
+                        .orElseThrow(
+                                () ->
+                                        new EntityNotFoundException(
+                                                "Book not found: " + createDto.getBookIsbn()));
 
-        RatingEntity savedRating = ratingRepository.save(rating);
+        ratingEntity.setUser(user);
+        ratingEntity.setBook(book);
+
+        RatingEntity savedRating = ratingRepository.save(ratingEntity);
         return modelMapper.map(savedRating, RatingDto.class);
+    }
+
+    @Override
+    @Transactional
+    public RatingDto update(Long id, RatingUpdateDto updateDto) {
+        RatingEntity existingRating =
+                ratingRepository
+                        .findById(id)
+                        .orElseThrow(() -> new EntityNotFoundException("Rating not found: " + id));
+
+        existingRating.setScore(updateDto.getScore());
+
+        RatingEntity updatedRating = ratingRepository.save(existingRating);
+        return modelMapper.map(updatedRating, RatingDto.class);
     }
 
     @Override

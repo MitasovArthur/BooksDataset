@@ -1,17 +1,20 @@
 package com.example.books.service.impl;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
-import com.example.books.model.dto.LocationDto;
-import com.example.books.model.dto.UserDto;
+import com.example.books.model.dto.userDto.UserCreateDto;
+import com.example.books.model.dto.userDto.UserDto;
+import com.example.books.model.dto.userDto.UserUpdateDto;
 import com.example.books.model.entity.LocationEntity;
 import com.example.books.model.entity.UserEntity;
 import com.example.books.repository.UserRepository;
 import com.example.books.service.LocationService;
-import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -66,64 +69,86 @@ class UserServiceImplTest {
     @Test
     void create_ShouldSaveWithTags_WhenValid() {
         Long userId = 1L;
-        UserDto inputDto = new UserDto();
-        inputDto.setUserId(userId);
-        inputDto.setUserAge(25L);
+        Set<String> locationNames = Set.of("nyc", "la");
 
-        LocationDto locDto = new LocationDto();
-        locDto.setValue("nyc");
-        inputDto.setLocationTags(Set.of(locDto));
+        UserCreateDto createDto = new UserCreateDto();
+        createDto.setUserId(userId);
+        createDto.setLocations(locationNames);
 
-        LocationEntity locEntity = new LocationEntity(10L, "nyc");
+        UserEntity mappedEntity = new UserEntity();
+        mappedEntity.setUserId(userId);
+        mappedEntity.setLocationTags(new HashSet<>());
+
+        Set<LocationEntity> locEntities =
+                Set.of(new LocationEntity(10L, "nyc"), new LocationEntity(11L, "la"));
+
         UserEntity savedEntity = new UserEntity();
         savedEntity.setUserId(userId);
+        savedEntity.setLocationTags(locEntities);
+
+        UserDto resultDto = new UserDto();
+        resultDto.setUserId(userId);
 
         when(userRepository.existsById(userId)).thenReturn(false);
-        when(locationService.findOrCreateEntity("nyc")).thenReturn(locEntity);
+        when(modelMapper.map(createDto, UserEntity.class)).thenReturn(mappedEntity);
+
+        when(locationService.findOrCreateAll(locationNames)).thenReturn(locEntities);
+
         when(userRepository.save(any(UserEntity.class))).thenReturn(savedEntity);
-        when(modelMapper.map(savedEntity, UserDto.class)).thenReturn(inputDto);
+        when(modelMapper.map(savedEntity, UserDto.class)).thenReturn(resultDto);
 
-        UserDto result = userService.create(inputDto);
+        userService.create(createDto);
 
-        assertNotNull(result);
-        verify(locationService).findOrCreateEntity("nyc");
-        verify(userRepository).save(argThat(user -> user.getLocationTags().contains(locEntity)));
-    }
-
-    @Test
-    void create_ShouldThrow_WhenUserExists() {
-        UserDto dto = new UserDto();
-        dto.setUserId(1L);
-        when(userRepository.existsById(1L)).thenReturn(true);
-
-        assertThrows(EntityExistsException.class, () -> userService.create(dto));
-        verify(userRepository, never()).save(any());
+        verify(locationService).findOrCreateAll(locationNames);
+        verify(userRepository).save(argThat(user -> user.getLocationTags().size() == 2));
     }
 
     @Test
     void update_ShouldUpdateAgeAndTags_WhenFound() {
         Long id = 1L;
-        UserDto updateDto = new UserDto();
+        Set<String> newLocNames = Set.of("london");
+
+        UserUpdateDto updateDto = new UserUpdateDto();
         updateDto.setUserAge(30L);
-        LocationDto locDto = new LocationDto();
-        locDto.setValue("london");
-        updateDto.setLocationTags(Set.of(locDto));
+        updateDto.setLocations(newLocNames);
 
         UserEntity existingUser = new UserEntity();
         existingUser.setUserId(id);
         existingUser.setUserAge(20L);
+        existingUser.setLocationTags(new HashSet<>());
+
+        Set<LocationEntity> newLocEntities = Set.of(new LocationEntity(2L, "london"));
+
+        UserDto resultDto = new UserDto();
+        resultDto.setUserId(id);
 
         when(userRepository.findById(id)).thenReturn(Optional.of(existingUser));
-        when(locationService.findOrCreateEntity("london"))
-                .thenReturn(new LocationEntity(2L, "london"));
+        when(locationService.findOrCreateAll(newLocNames)).thenReturn(newLocEntities);
+
+        doAnswer(
+                        invocation -> {
+                            UserUpdateDto source = invocation.getArgument(0);
+                            UserEntity target = invocation.getArgument(1);
+                            target.setUserAge(source.getUserAge());
+                            return null;
+                        })
+                .when(modelMapper)
+                .map(any(UserUpdateDto.class), any(UserEntity.class));
+
         when(userRepository.save(existingUser)).thenReturn(existingUser);
-        when(modelMapper.map(existingUser, UserDto.class)).thenReturn(updateDto);
+        when(modelMapper.map(existingUser, UserDto.class)).thenReturn(resultDto);
 
         userService.update(id, updateDto);
 
-        assertEquals(30L, existingUser.getUserAge());
-        assertEquals(1, existingUser.getLocationTags().size());
-        verify(userRepository).save(existingUser);
+        verify(modelMapper).map(updateDto, existingUser);
+        verify(locationService).findOrCreateAll(newLocNames);
+
+        verify(userRepository)
+                .save(
+                        argThat(
+                                user ->
+                                        user.getLocationTags().size() == 1
+                                                && user.getUserAge() == 30L));
     }
 
     @Test

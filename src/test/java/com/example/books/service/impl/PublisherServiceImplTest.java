@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.example.books.model.dto.PublisherDto;
+import com.example.books.model.dto.publisherDto.PublisherCreateDto;
+import com.example.books.model.dto.publisherDto.PublisherDto;
+import com.example.books.model.dto.publisherDto.PublisherUpdateDto;
 import com.example.books.model.entity.PublisherEntity;
 import com.example.books.repository.PublisherRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -25,7 +27,6 @@ import org.springframework.data.domain.Pageable;
 class PublisherServiceImplTest {
 
     @Mock private PublisherRepository publisherRepository;
-
     @Mock private ModelMapper modelMapper;
 
     @InjectMocks private PublisherServiceImpl publisherService;
@@ -76,13 +77,14 @@ class PublisherServiceImplTest {
 
     @Test
     void create_ShouldSaveAndReturnDto() {
-        PublisherDto inputDto = new PublisherDto();
+        PublisherCreateDto inputDto = new PublisherCreateDto();
         inputDto.setPublisherName("O'Reilly");
 
         PublisherEntity mappedEntity = new PublisherEntity();
         mappedEntity.setPublisherName("O'Reilly");
 
         PublisherEntity savedEntity = new PublisherEntity(10L, "O'Reilly", null);
+
         PublisherDto resultDto = new PublisherDto();
         resultDto.setPublisherId(10L);
         resultDto.setPublisherName("O'Reilly");
@@ -101,19 +103,35 @@ class PublisherServiceImplTest {
     @Test
     void update_ShouldUpdateName_WhenFound() {
         Long id = 1L;
-        PublisherDto updateDto = new PublisherDto();
+        PublisherUpdateDto updateDto = new PublisherUpdateDto();
         updateDto.setPublisherName("Updated Name");
 
         PublisherEntity existingEntity = new PublisherEntity(id, "Old Name", null);
-        PublisherEntity updatedEntity = new PublisherEntity(id, "Updated Name", null);
+
+        PublisherDto resultDto = new PublisherDto();
+        resultDto.setPublisherId(id);
+        resultDto.setPublisherName("Updated Name");
 
         when(publisherRepository.findById(id)).thenReturn(Optional.of(existingEntity));
-        when(publisherRepository.save(existingEntity)).thenReturn(updatedEntity);
-        when(modelMapper.map(updatedEntity, PublisherDto.class)).thenReturn(updateDto);
 
-        publisherService.update(id, updateDto);
+        doAnswer(
+                        invocation -> {
+                            PublisherUpdateDto source = invocation.getArgument(0);
+                            PublisherEntity target = invocation.getArgument(1);
+                            target.setPublisherName(source.getPublisherName());
+                            return null;
+                        })
+                .when(modelMapper)
+                .map(any(PublisherUpdateDto.class), any(PublisherEntity.class));
 
-        assertEquals("Updated Name", existingEntity.getPublisherName());
+        when(publisherRepository.save(existingEntity)).thenReturn(existingEntity);
+        when(modelMapper.map(existingEntity, PublisherDto.class)).thenReturn(resultDto);
+
+        PublisherDto result = publisherService.update(id, updateDto);
+
+        assertEquals("Updated Name", result.getPublisherName());
+
+        verify(modelMapper).map(updateDto, existingEntity);
         verify(publisherRepository).save(existingEntity);
     }
 
@@ -124,7 +142,7 @@ class PublisherServiceImplTest {
 
         assertThrows(
                 EntityNotFoundException.class,
-                () -> publisherService.update(id, new PublisherDto()));
+                () -> publisherService.update(id, new PublisherUpdateDto()));
 
         verify(publisherRepository, never()).save(any());
     }

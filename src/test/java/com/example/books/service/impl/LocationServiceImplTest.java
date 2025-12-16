@@ -1,15 +1,16 @@
 package com.example.books.service.impl;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
-import com.example.books.model.dto.LocationDto;
+import com.example.books.model.dto.locationDto.LocationDto;
 import com.example.books.model.entity.LocationEntity;
 import com.example.books.repository.LocationRepository;
+import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -25,7 +26,6 @@ import org.springframework.data.domain.Pageable;
 class LocationServiceImplTest {
 
     @Mock private LocationRepository locationRepository;
-
     @Mock private ModelMapper modelMapper;
 
     @InjectMocks private LocationServiceImpl locationService;
@@ -50,33 +50,38 @@ class LocationServiceImplTest {
     }
 
     @Test
-    void findOrCreateEntity_ShouldReturnExisting_WhenFound() {
-        String value = "Paris";
-        LocationEntity existingEntity = new LocationEntity(10L, value);
+    void findOrCreateAll_ShouldHandleMixedCase() {
+        Set<String> inputValues = Set.of("London", "Paris");
 
-        when(locationRepository.findByValue(value)).thenReturn(Optional.of(existingEntity));
+        LocationEntity existingLondon = new LocationEntity(1L, "London");
+        LocationEntity newParis = new LocationEntity(2L, "Paris");
 
-        LocationEntity result = locationService.findOrCreateEntity(value);
+        when(locationRepository.findAllByValueIn(inputValues))
+                .thenReturn(new java.util.ArrayList<>(List.of(existingLondon)));
+        when(locationRepository.saveAll(anyList())).thenReturn(List.of(newParis));
 
-        assertEquals(existingEntity, result);
-        assertEquals(10L, result.getLocationId());
+        Set<LocationEntity> result = locationService.findOrCreateAll(inputValues);
 
-        verify(locationRepository, never()).save(any());
+        assertEquals(2, result.size());
+        assertTrue(result.contains(existingLondon));
+        assertTrue(result.contains(newParis));
+
+        verify(locationRepository).findAllByValueIn(inputValues);
+        verify(locationRepository)
+                .saveAll(
+                        argThat(
+                                list -> {
+                                    if (list instanceof Collection) {
+                                        return ((Collection<?>) list).size() == 1;
+                                    }
+                                    return false;
+                                }));
     }
 
     @Test
-    void findOrCreateEntity_ShouldCreateAndSave_WhenNotFound() {
-        String value = "Tokyo";
-        LocationEntity savedEntity = new LocationEntity(20L, value);
-
-        when(locationRepository.findByValue(value)).thenReturn(Optional.empty());
-        when(locationRepository.save(any(LocationEntity.class))).thenReturn(savedEntity);
-
-        LocationEntity result = locationService.findOrCreateEntity(value);
-
-        assertEquals(savedEntity, result);
-        assertEquals(20L, result.getLocationId());
-
-        verify(locationRepository).save(any(LocationEntity.class));
+    void findOrCreateAll_ShouldReturnEmpty_WhenInputNull() {
+        Set<LocationEntity> result = locationService.findOrCreateAll(null);
+        assertTrue(result.isEmpty());
+        verifyNoInteractions(locationRepository);
     }
 }

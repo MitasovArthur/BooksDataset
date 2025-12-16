@@ -1,7 +1,8 @@
 package com.example.books.service.impl;
 
-import com.example.books.model.dto.BookDto;
-import com.example.books.model.dto.shortDto.AuthorShortDto;
+import com.example.books.model.dto.bookDto.BookCreateDto;
+import com.example.books.model.dto.bookDto.BookDto;
+import com.example.books.model.dto.bookDto.BookUpdateDto;
 import com.example.books.model.entity.AuthorEntity;
 import com.example.books.model.entity.BookEntity;
 import com.example.books.model.entity.PublisherEntity;
@@ -12,7 +13,6 @@ import com.example.books.service.BookService;
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
@@ -57,37 +57,28 @@ public class BookServiceImpl implements BookService {
 
     @Override
     @Transactional
-    public BookDto create(BookDto dto) {
-        log.info("Request to create Book with ISBN: {}", dto.getIsbn());
+    public BookDto create(BookCreateDto createDto) {
+        log.info("Request to create Book with ISBN: {}", createDto.getIsbn());
 
-        if (bookRepository.existsById(dto.getIsbn())) {
-            throw new EntityExistsException("Book with this ISBN already exists: " + dto.getIsbn());
+        if (bookRepository.existsById(createDto.getIsbn())) {
+            throw new EntityExistsException("Book already exists: " + createDto.getIsbn());
         }
-        BookEntity bookEntity = modelMapper.map(dto, BookEntity.class);
+        BookEntity bookEntity = modelMapper.map(createDto, BookEntity.class);
 
-        if (dto.getPublisher() != null && dto.getPublisher().getPublisherId() != null) {
-            PublisherEntity publisher =
-                    publisherRepository
-                            .findById(dto.getPublisher().getPublisherId())
-                            .orElseThrow(
-                                    () ->
-                                            new EntityNotFoundException(
-                                                    "Publisher not found with id: "
-                                                            + dto.getPublisher().getPublisherId()));
-            bookEntity.setPublisher(publisher);
-        } else {
-            throw new IllegalArgumentException("Book must have a Publisher!");
-        }
+        PublisherEntity publisher =
+                publisherRepository
+                        .findById(createDto.getPublisherId())
+                        .orElseThrow(
+                                () ->
+                                        new EntityNotFoundException(
+                                                "Publisher not found with id: "
+                                                        + createDto.getPublisherId()));
+        bookEntity.setPublisher(publisher);
 
-        if (dto.getAuthors() != null && !dto.getAuthors().isEmpty()) {
-            List<Long> authorIds =
-                    dto.getAuthors().stream()
-                            .map(AuthorShortDto::getAuthorId)
-                            .collect(Collectors.toList());
-            List<AuthorEntity> authors = authorRepository.findAllById(authorIds);
-            if (authors.size() != authorIds.size()) {
-                throw new EntityNotFoundException(
-                        "Some authors from the list were not found in DB");
+        if (createDto.getAuthorIds() != null && !createDto.getAuthorIds().isEmpty()) {
+            List<AuthorEntity> authors = authorRepository.findAllById(createDto.getAuthorIds());
+            if (authors.size() != createDto.getAuthorIds().size()) {
+                throw new EntityNotFoundException("Some authors not found in DB");
             }
             bookEntity.setAuthors(authors);
         }
@@ -98,8 +89,9 @@ public class BookServiceImpl implements BookService {
 
     @Override
     @Transactional
-    public BookDto update(String isbn, BookDto dto) {
+    public BookDto update(String isbn, BookUpdateDto updateDto) {
         log.info("Request to update Book with ISBN: {}", isbn);
+
         BookEntity existingBook =
                 bookRepository
                         .findById(isbn)
@@ -107,24 +99,27 @@ public class BookServiceImpl implements BookService {
                                 () ->
                                         new EntityNotFoundException(
                                                 "Book not found with ISBN: " + isbn));
-        existingBook.setBookTitle(dto.getBookTitle());
-        existingBook.setYearOfPublication(dto.getYearOfPublication());
-        existingBook.setImageUrlS(dto.getImageUrlS());
-        existingBook.setImageUrlM(dto.getImageUrlM());
-        existingBook.setImageUrlL(dto.getImageUrlL());
-        if (dto.getPublisher() != null && dto.getPublisher().getPublisherId() != null) {
+
+        modelMapper.map(updateDto, existingBook);
+
+        if (updateDto.getPublisherId() != null) {
             PublisherEntity newPublisher =
                     publisherRepository
-                            .findById(dto.getPublisher().getPublisherId())
-                            .orElseThrow(() -> new EntityNotFoundException("Publisher not found"));
+                            .findById(updateDto.getPublisherId())
+                            .orElseThrow(
+                                    () ->
+                                            new EntityNotFoundException(
+                                                    "Publisher not found with id: "
+                                                            + updateDto.getPublisherId()));
             existingBook.setPublisher(newPublisher);
         }
-        if (dto.getAuthors() != null) {
-            List<Long> newAuthorIds =
-                    dto.getAuthors().stream()
-                            .map(AuthorShortDto::getAuthorId)
-                            .collect(Collectors.toList());
-            List<AuthorEntity> newAuthors = authorRepository.findAllById(newAuthorIds);
+
+        if (updateDto.getAuthorIds() != null) {
+            List<AuthorEntity> newAuthors = authorRepository.findAllById(updateDto.getAuthorIds());
+
+            if (newAuthors.size() != updateDto.getAuthorIds().size()) {
+                throw new EntityNotFoundException("Some authors not found");
+            }
             existingBook.setAuthors(newAuthors);
         }
 

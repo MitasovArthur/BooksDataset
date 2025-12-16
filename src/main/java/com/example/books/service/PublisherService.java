@@ -1,6 +1,8 @@
 package com.example.books.service;
 
-import com.example.books.model.dto.PublisherDto;
+import com.example.books.model.dto.publisherDto.PublisherCreateDto;
+import com.example.books.model.dto.publisherDto.PublisherDto;
+import com.example.books.model.dto.publisherDto.PublisherUpdateDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -9,9 +11,9 @@ public interface PublisherService {
 
     PublisherDto getById(Long id);
 
-    PublisherDto create(PublisherDto dto);
+    PublisherDto create(PublisherCreateDto createDto);
 
-    PublisherDto update(Long id, PublisherDto dto);
+    PublisherDto update(Long id, PublisherUpdateDto updateDto);
 
     void delete(Long id);
 }

@@ -4,9 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import com.example.books.model.dto.RatingDto;
-import com.example.books.model.dto.shortDto.BookShortDto;
-import com.example.books.model.dto.shortDto.UserShortDto;
+import com.example.books.model.dto.ratingDto.RatingCreateDto;
+import com.example.books.model.dto.ratingDto.RatingDto;
 import com.example.books.model.entity.BookEntity;
 import com.example.books.model.entity.RatingEntity;
 import com.example.books.model.entity.UserEntity;
@@ -54,50 +53,38 @@ class RatingServiceImplTest {
     }
 
     @Test
-    void getRatingsByBook_ShouldFilterCorrectly() {
+    void getRatingsByBook_ShouldCallRepositoryMethod() {
         String targetIsbn = "123";
-        BookEntity book1 = new BookEntity();
-        book1.setIsbn(targetIsbn);
-        BookEntity book2 = new BookEntity();
-        book2.setIsbn("OTHER");
+        RatingEntity ratingEntity = new RatingEntity();
 
-        RatingEntity ratingEntity1 = new RatingEntity();
-        ratingEntity1.setBook(book1);
-        RatingEntity ratingEntity2 = new RatingEntity();
-        ratingEntity2.setBook(book2);
-
-        when(ratingRepository.findAll()).thenReturn(List.of(ratingEntity1, ratingEntity2));
-        when(modelMapper.map(ratingEntity1, RatingDto.class)).thenReturn(new RatingDto());
+        when(ratingRepository.findAllByBook_Isbn(targetIsbn)).thenReturn(List.of(ratingEntity));
+        when(modelMapper.map(ratingEntity, RatingDto.class)).thenReturn(new RatingDto());
 
         List<RatingDto> result = ratingService.getRatingsByBook(targetIsbn);
 
         assertEquals(1, result.size());
-        verify(modelMapper).map(ratingEntity1, RatingDto.class);
-        verify(modelMapper, never()).map(ratingEntity2, RatingDto.class);
+        verify(ratingRepository).findAllByBook_Isbn(targetIsbn);
     }
 
     @Test
-    void create_ShouldSave_WhenUserAndBookExist() {
-        RatingDto inputDto = new RatingDto();
+    void create_ShouldSave_WhenUserAndBookExistAndNoDuplicate() {
+        RatingCreateDto inputDto = new RatingCreateDto();
+        inputDto.setUserId(1L);
+        inputDto.setBookIsbn("123");
         inputDto.setScore(10);
 
-        BookShortDto bookShortDto = new BookShortDto();
-        bookShortDto.setIsbn("123");
-        UserShortDto userShortDto = new UserShortDto();
-        userShortDto.setUserId(1L);
-
-        inputDto.setBook(bookShortDto);
-        inputDto.setUser(userShortDto);
-
-        BookEntity bookEntity = new BookEntity();
         UserEntity userEntity = new UserEntity();
+        BookEntity bookEntity = new BookEntity();
         RatingEntity savedEntity = new RatingEntity();
-        savedEntity.setScore(10);
 
-        when(bookRepository.findById("123")).thenReturn(Optional.of(bookEntity));
+        RatingDto resultDto = new RatingDto();
+        resultDto.setScore(10);
+
+        when(ratingRepository.existsByUser_UserIdAndBook_Isbn(1L, "123")).thenReturn(false);
         when(userRepository.findById(1L)).thenReturn(Optional.of(userEntity));
+        when(bookRepository.findById("123")).thenReturn(Optional.of(bookEntity));
         when(ratingRepository.save(any(RatingEntity.class))).thenReturn(savedEntity);
-        when(modelMapper.map(savedEntity, RatingDto.class)).thenReturn(inputDto);
+        when(modelMapper.map(savedEntity, RatingDto.class)).thenReturn(resultDto);
 
         RatingDto result = ratingService.create(inputDto);
 
@@ -108,18 +95,16 @@ class RatingServiceImplTest {
 
     @Test
     void create_ShouldThrow_WhenBookNotFound() {
-        RatingDto ratingDto = new RatingDto();
-        BookShortDto bookShortDto = new BookShortDto();
-        bookShortDto.setIsbn("999");
-        UserShortDto userShortDto = new UserShortDto();
-        userShortDto.setUserId(1L);
+        RatingCreateDto inputDto = new RatingCreateDto();
+        inputDto.setUserId(1L);
+        inputDto.setBookIsbn("999");
+        inputDto.setScore(5);
 
-        ratingDto.setBook(bookShortDto);
-        ratingDto.setUser(userShortDto);
-
+        when(ratingRepository.existsByUser_UserIdAndBook_Isbn(1L, "999")).thenReturn(false);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(new UserEntity()));
         when(bookRepository.findById("999")).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundException.class, () -> ratingService.create(ratingDto));
+        assertThrows(EntityNotFoundException.class, () -> ratingService.create(inputDto));
         verify(ratingRepository, never()).save(any());
     }
 
