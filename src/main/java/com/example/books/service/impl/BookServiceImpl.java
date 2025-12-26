@@ -35,6 +35,7 @@ public class BookServiceImpl implements BookService {
     private static final Logger log = LoggerFactory.getLogger(BookServiceImpl.class);
 
     @Override
+    @Transactional(readOnly = true)
     public Page<BookDto> getAll(Pageable pageable) {
         log.debug("Request to get all Books with pagination");
         Page<BookEntity> booksPage = bookRepository.findAll(pageable);
