@@ -13,6 +13,12 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://dev-mo5tu1kkd32cswae.us.auth0.com/
+          audiences: https://books-api
   jpa:
     hibernate:
       ddl-auto: validate
