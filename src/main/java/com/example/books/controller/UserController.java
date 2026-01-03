@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -31,7 +32,7 @@ public class UserController {
             summary = "Get all users",
             description = "Returns a list of registered users with pagination")
     @GetMapping
-    public Page<UserDto> getAll(@PageableDefault(size = 20, sort = "userAge") Pageable pageable) {
+    public Page<UserDto> getAll(@ParameterObject @PageableDefault(size = 20, sort = "userAge") Pageable pageable) {
         return userService.getAll(pageable);
     }
 

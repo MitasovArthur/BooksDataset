@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -29,7 +30,7 @@ public class AuthorController {
 
     @Operation(summary = "Get all authors", description = "Returns a paginated list of authors")
     @GetMapping
-    public Page<AuthorDto> getAllAuthors(
+    public Page<AuthorDto> getAllAuthors( @ParameterObject
             @PageableDefault(size = 20, sort = "authorName") Pageable pageable) {
         return authorService.getAll(pageable);
     }

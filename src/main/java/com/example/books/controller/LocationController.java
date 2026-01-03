@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -34,7 +35,7 @@ public class LocationController {
                             mediaType = "application/json",
                             schema = @Schema(implementation = LocationDto.class)))
     @GetMapping
-    public Page<LocationDto> getAll(@PageableDefault(size = 20, sort = "value") Pageable pageable) {
+    public Page<LocationDto> getAll(@ParameterObject @PageableDefault(size = 20, sort = "value") Pageable pageable) {
         return locationService.getAll(pageable);
     }
 }

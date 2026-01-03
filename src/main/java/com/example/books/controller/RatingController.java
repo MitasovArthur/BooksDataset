@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -28,7 +29,7 @@ public class RatingController {
 
     @Operation(summary = "Get all ratings", description = "Returns a paginated list of all ratings")
     @GetMapping
-    public Page<RatingDto> getAll(@PageableDefault(size = 20, sort = "score") Pageable pageable) {
+    public Page<RatingDto> getAll( @ParameterObject @PageableDefault(size = 20, sort = "score") Pageable pageable) {
         return ratingService.getAll(pageable);
     }
 
